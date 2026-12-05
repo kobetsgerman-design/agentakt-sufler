@@ -66,6 +66,12 @@ summary span{color:var(--dim);font-weight:400;font-size:14px}
 #guide.off{display:none}
 #frm{position:absolute;display:none;border:3px dashed var(--honey);z-index:1;pointer-events:none}
 #frm.on{display:block}
+#tst{background:#2a2622;border:1px solid var(--line);border-radius:8px;padding:5px 12px;color:var(--text);cursor:pointer}
+#tp{display:none;position:absolute;inset:0;background:#000;z-index:5}
+#tp.on{display:block}
+#tp i{position:absolute;border:0 solid}
+#tp b{position:absolute;font-size:15px;line-height:1;background:#000;padding:1px 2px;transform:translate(-50%,-50%)}
+#rd.mir #tp b{transform:translate(-50%,-50%) scaleX(-1)}
 #adv{background:none;border:1px solid var(--line);border-radius:8px;margin:0}
 #adv[open]{flex-basis:100%}
 #adv summary{padding:4px 10px;font-weight:400;display:block}
@@ -85,21 +91,23 @@ summary span{color:var(--dim);font-weight:400;font-size:14px}
   </div>
   <div id="ctl">
     <label>Скорость <input id="sp" type="range" min="40" max="180" value="100" step="5"> <span id="spv">100%</span></label>
-    <label>Шрифт <input id="fs" type="range" min="24" max="160" value="56" step="2"> <span id="fsv">56</span></label>
+    <label>Шрифт <input id="fs" type="range" min="24" max="160" value="44" step="2"> <span id="fsv">44</span></label>
     <label><input id="mrc" type="checkbox"> Зеркало</label>
     <label><input id="hzc" type="checkbox" checked> Горизонтально</label>
     <label><input id="flc" type="checkbox"> Перевернуть 180°</label>
     <label><input id="gdc" type="checkbox" checked> Линия</label>
     <details id="adv"><summary>Поля под стекло</summary><div>
-      <label>По бокам <input id="ms" type="range" min="0" max="25" value="14" step="1"> <span id="msv">14%</span></label>
-      <label>Сверху и снизу <input id="mv" type="range" min="0" max="20" value="3" step="1"> <span id="mvv">3%</span></label>
-      <label>Сдвиг <input id="sh" type="range" min="-15" max="15" value="0" step="1"> <span id="shv">0%</span></label>
+      <label>A (левое) <input id="ml" type="range" min="0" max="40" value="20" step="1"> <span id="mlv">20%</span></label>
+      <label>B (правое) <input id="mr" type="range" min="0" max="40" value="20" step="1"> <span id="mrv">20%</span></label>
+      <label>C (верх) <input id="mt" type="range" min="0" max="40" value="8" step="1"> <span id="mtv">8%</span></label>
+      <label>D (низ) <input id="mb" type="range" min="0" max="40" value="8" step="1"> <span id="mbv">8%</span></label>
       <label><input id="frc" type="checkbox"> Рамка</label>
     </div></details>
+    <button id="tst" type="button">Тест экрана</button>
   </div>
   </div>
   <div id="stage"><div id="txt"></div></div>
-  <div id="guide"></div><div id="frm"></div><div id="cnt"></div><div id="st"></div>
+  <div id="guide"></div><div id="frm"></div><div id="cnt"></div><div id="tp"></div><div id="st"></div>
 </div>
 
 <script>
@@ -146,10 +154,10 @@ function render(){
 function openV(n){
   cur=D.filter(function(v){return v.n===n})[0];store.set("last",n);
   $("list").style.display="none";$("rd").classList.add("on");
-  $("sp").value=store.get("sp",100);$("fs").value=store.get("fs",56);
+  $("sp").value=store.get("sp",100);$("fs").value=store.get("fs2",44);
   $("mrc").checked=store.get("mir","1")==="1";$("gdc").checked=store.get("gd","1")==="1";
   $("hzc").checked=store.get("hz","1")==="1";$("flc").checked=store.get("fl","0")==="1";
-  $("ms").value=store.get("ms",14);$("mv").value=store.get("mv",3);$("sh").value=store.get("sh",0);
+  $("ml").value=store.get("ml",20);$("mr").value=store.get("mr",20);$("mt").value=store.get("mt",8);$("mb").value=store.get("mb",8);
   layout();applyUI();render();stop();
 }
 function applyUI(){
@@ -164,12 +172,12 @@ function layout(){keepPlace(function(){
   var W=window.innerWidth,H=window.innerHeight,rot=$("hzc").checked&&H>W,r=$("rd");
   var w=rot?H:W,h=rot?W:H,a=(rot?90:0)+($("flc").checked?180:0);
   r.style.width=w+"px";r.style.height=h+"px";
-  var ms=+$("ms").value,sh=+$("sh").value,mv=+$("mv").value,vm=Math.round(h*mv/100),sth=h-2*vm;
-  r.style.setProperty("--h",sth+"px");r.style.setProperty("--vm",vm+"px");
-  var l=Math.max(0,ms+sh)+"%",rt=Math.max(0,ms-sh)+"%";
-  ["stage","guide","frm"].forEach(function(id){var e=$(id).style;e.left=l;e.right=rt});
-  ["stage","frm"].forEach(function(id){var e=$(id).style;e.top=vm+"px";e.bottom=vm+"px"});
-  $("msv").textContent=ms+"%";$("mvv").textContent=mv+"%";$("shv").textContent=sh+"%";
+  var ml=+$("ml").value,mr=+$("mr").value,mt=+$("mt").value,mb=+$("mb").value;
+  var top=Math.round(h*mt/100),bot=Math.round(h*mb/100);
+  r.style.setProperty("--h",(h-top-bot)+"px");r.style.setProperty("--vm",top+"px");
+  ["stage","guide","frm"].forEach(function(id){var e=$(id).style;e.left=ml+"%";e.right=mr+"%"});
+  ["stage","frm"].forEach(function(id){var e=$(id).style;e.top=top+"px";e.bottom=bot+"px"});
+  ["ml","mr","mt","mb"].forEach(function(id){$(id+"v").textContent=$(id).value+"%"});
   r.style.transform="translate(-50%,-50%) rotate("+a+"deg)";
 })}
 function lockLandscape(){try{var o=window.screen.orientation;
@@ -205,14 +213,26 @@ function start(){
 function toggle(){if(counting)return;playing?stop():start()}
 function go(d){var i=D.indexOf(cur)+d;if(i<0||i>=D.length)return;stop();cur=D[i];store.set("last",cur.n);render()}
 
-$("bk").onclick=function(){stop();fullscreen(false);$("rd").classList.remove("on");$("list").style.display="";buildList($("q").value)};
+$("bk").onclick=function(){stop();$("tp").classList.remove("on");fullscreen(false);$("rd").classList.remove("on");$("list").style.display="";buildList($("q").value)};
 $("pl").onclick=toggle;
 $("rs").onclick=function(){stop();$("stage").scrollTop=0;updStatus()};
 $("pv").onclick=function(){go(-1)};$("nx").onclick=function(){go(1)};
 $("sp").oninput=function(){store.set("sp",this.value);applyUI();updStatus()};
-$("fs").oninput=function(){store.set("fs",this.value);keepPlace(applyUI);updStatus()};
+$("fs").oninput=function(){store.set("fs2",this.value);keepPlace(applyUI);updStatus()};
 $("mrc").onchange=function(){store.set("mir",this.checked?"1":"0");applyUI()};
-["ms","mv","sh"].forEach(function(id){$(id).oninput=function(){store.set(id,this.value);layout();updStatus()}});
+["ml","mr","mt","mb"].forEach(function(id){$(id).oninput=function(){store.set(id,this.value);layout();updStatus()}});
+(function(){var h="";
+  function line(css,col){h+='<i style="'+css+';border-color:'+col+'"></i>'}
+  function tag(x,y,t,col){h+='<b style="left:'+x+'%;top:'+y+'%;color:'+col+'">'+t+'</b>'}
+  [0,5,10,15,20,25,30,35,40].forEach(function(p,k){var y=32+(k%5)*8,c="#e3a83c";
+    line("top:0;bottom:0;border-left-width:1px;left:"+p+"%",c);line("top:0;bottom:0;border-right-width:1px;right:"+p+"%",c);
+    tag(p+2.2,y,"A"+p,c);tag(97.8-p,y,"B"+p,c)});
+  [0,5,10,15,20,25,30].forEach(function(p,k){var x=43+(k%4)*4.6,c="#fff";
+    line("left:40%;right:40%;border-top-width:1px;top:"+p+"%",c);line("left:40%;right:40%;border-bottom-width:1px;bottom:"+p+"%",c);
+    tag(x,p+2.5,"C"+p,c);tag(x,97.5-p,"D"+p,c)});
+  $("tp").innerHTML=h})();
+$("tst").onclick=function(){stop();fullscreen(true);$("tp").classList.add("on")};
+$("tp").onclick=function(){this.classList.remove("on")};
 $("frc").onchange=function(){$("frm").classList.toggle("on",this.checked)};
 $("hzc").onchange=function(){store.set("hz",this.checked?"1":"0");if(document.fullscreenElement)lockLandscape();layout();updStatus()};
 $("flc").onchange=function(){store.set("fl",this.checked?"1":"0");layout()};
