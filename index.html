@@ -56,14 +56,20 @@ summary span{color:var(--dim);font-weight:400;font-size:14px}
 #ctl{display:flex;gap:14px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px;color:var(--dim)}
 #ctl label{display:flex;align-items:center;gap:8px}
 #ctl input[type=range]{width:120px;accent-color:var(--honey)}
-#stage{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#txt{padding:calc(var(--h)*.42) max(3%,env(safe-area-inset-top),env(safe-area-inset-left),env(safe-area-inset-right)) calc(var(--h)*.7);font-size:56px;line-height:1.3;font-weight:600;color:#fff;overflow-wrap:break-word}
+#stage{position:absolute;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#txt{padding:calc(var(--h)*.42) 10px calc(var(--h)*.7);font-size:56px;line-height:1.3;font-weight:600;color:#fff;overflow-wrap:break-word}
 #rd.mir #txt,#rd.mir #cnt,#rd.mir #st{transform:scaleX(-1)}
 #txt .blk{margin-bottom:.85em}
 #txt .sl{color:var(--honey)}
 #txt .hd{font-size:.5em;color:var(--dim);font-weight:500;margin-bottom:1.6em}
-#guide{position:absolute;left:0;right:0;top:calc(var(--h)*.42);z-index:1;height:0;border-top:2px solid rgba(227,168,60,.55);pointer-events:none}
+#guide{position:absolute;top:calc(var(--vm,0px) + var(--h)*.42);z-index:1;height:0;border-top:2px solid rgba(227,168,60,.55);pointer-events:none}
 #guide.off{display:none}
+#frm{position:absolute;display:none;border:3px dashed var(--honey);z-index:1;pointer-events:none}
+#frm.on{display:block}
+#adv{background:none;border:1px solid var(--line);border-radius:8px;margin:0}
+#adv[open]{flex-basis:100%}
+#adv summary{padding:4px 10px;font-weight:400;display:block}
+#adv div{display:flex;flex-wrap:wrap;gap:12px;padding:4px 10px 8px}
 #cnt{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:calc(var(--h)*.4);font-weight:700;color:var(--honey);background:rgba(0,0,0,.55);pointer-events:none}
 #st{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.6);color:var(--dim);padding:6px 10px;border-radius:8px;font-size:13px;pointer-events:none}
 </style>
@@ -84,10 +90,16 @@ summary span{color:var(--dim);font-weight:400;font-size:14px}
     <label><input id="hzc" type="checkbox" checked> Горизонтально</label>
     <label><input id="flc" type="checkbox"> Перевернуть 180°</label>
     <label><input id="gdc" type="checkbox" checked> Линия</label>
+    <details id="adv"><summary>Поля под стекло</summary><div>
+      <label>По бокам <input id="ms" type="range" min="0" max="25" value="14" step="1"> <span id="msv">14%</span></label>
+      <label>Сверху и снизу <input id="mv" type="range" min="0" max="20" value="3" step="1"> <span id="mvv">3%</span></label>
+      <label>Сдвиг <input id="sh" type="range" min="-15" max="15" value="0" step="1"> <span id="shv">0%</span></label>
+      <label><input id="frc" type="checkbox"> Рамка</label>
+    </div></details>
   </div>
   </div>
   <div id="stage"><div id="txt"></div></div>
-  <div id="guide"></div><div id="cnt"></div><div id="st"></div>
+  <div id="guide"></div><div id="frm"></div><div id="cnt"></div><div id="st"></div>
 </div>
 
 <script>
@@ -135,8 +147,9 @@ function openV(n){
   cur=D.filter(function(v){return v.n===n})[0];store.set("last",n);
   $("list").style.display="none";$("rd").classList.add("on");
   $("sp").value=store.get("sp",100);$("fs").value=store.get("fs",56);
-  $("mrc").checked=store.get("mir","0")==="1";$("gdc").checked=store.get("gd","1")==="1";
+  $("mrc").checked=store.get("mir","1")==="1";$("gdc").checked=store.get("gd","1")==="1";
   $("hzc").checked=store.get("hz","1")==="1";$("flc").checked=store.get("fl","0")==="1";
+  $("ms").value=store.get("ms",14);$("mv").value=store.get("mv",3);$("sh").value=store.get("sh",0);
   layout();applyUI();render();stop();
 }
 function applyUI(){
@@ -150,11 +163,20 @@ function keepPlace(change){var s=$("stage"),k=s.scrollTop/dist();change();s.scro
 function layout(){keepPlace(function(){
   var W=window.innerWidth,H=window.innerHeight,rot=$("hzc").checked&&H>W,r=$("rd");
   var w=rot?H:W,h=rot?W:H,a=(rot?90:0)+($("flc").checked?180:0);
-  r.style.width=w+"px";r.style.height=h+"px";r.style.setProperty("--h",h+"px");
+  r.style.width=w+"px";r.style.height=h+"px";
+  var ms=+$("ms").value,sh=+$("sh").value,mv=+$("mv").value,vm=Math.round(h*mv/100),sth=h-2*vm;
+  r.style.setProperty("--h",sth+"px");r.style.setProperty("--vm",vm+"px");
+  var l=Math.max(0,ms+sh)+"%",rt=Math.max(0,ms-sh)+"%";
+  ["stage","guide","frm"].forEach(function(id){var e=$(id).style;e.left=l;e.right=rt});
+  ["stage","frm"].forEach(function(id){var e=$(id).style;e.top=vm+"px";e.bottom=vm+"px"});
+  $("msv").textContent=ms+"%";$("mvv").textContent=mv+"%";$("shv").textContent=sh+"%";
   r.style.transform="translate(-50%,-50%) rotate("+a+"deg)";
 })}
+function lockLandscape(){try{var o=window.screen.orientation;
+  if(!o||!o.lock)return;if($("hzc").checked){var p=o.lock("landscape-primary");if(p&&p.catch)p.catch(function(){})}else o.unlock()}catch(x){}}
 function fullscreen(on){try{var d=document,e=d.documentElement,now=d.fullscreenElement||d.webkitFullscreenElement,f,p;
-  if(on&&!now){f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)p=f.call(e)}
+  if(on&&!now){f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)p=f.call(e);if(p&&p.then)p.then(lockLandscape,function(){})}
+  else if(on)lockLandscape();
   if(!on&&now){f=d.exitFullscreen||d.webkitExitFullscreen;if(f)p=f.call(d)}
   if(p&&p.catch)p.catch(function(){})}catch(x){}}
 function dist(){var s=$("stage");return Math.max(1,s.scrollHeight-s.clientHeight)}
@@ -190,7 +212,9 @@ $("pv").onclick=function(){go(-1)};$("nx").onclick=function(){go(1)};
 $("sp").oninput=function(){store.set("sp",this.value);applyUI();updStatus()};
 $("fs").oninput=function(){store.set("fs",this.value);keepPlace(applyUI);updStatus()};
 $("mrc").onchange=function(){store.set("mir",this.checked?"1":"0");applyUI()};
-$("hzc").onchange=function(){store.set("hz",this.checked?"1":"0");layout();updStatus()};
+["ms","mv","sh"].forEach(function(id){$(id).oninput=function(){store.set(id,this.value);layout();updStatus()}});
+$("frc").onchange=function(){$("frm").classList.toggle("on",this.checked)};
+$("hzc").onchange=function(){store.set("hz",this.checked?"1":"0");if(document.fullscreenElement)lockLandscape();layout();updStatus()};
 $("flc").onchange=function(){store.set("fl",this.checked?"1":"0");layout()};
 $("gdc").onchange=function(){store.set("gd",this.checked?"1":"0");applyUI()};
 $("stage").addEventListener("click",function(e){if(e.target.closest("#bar,#ctl"))return;toggle()});
